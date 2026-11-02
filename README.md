@@ -21,6 +21,30 @@ Open the address Vite prints in Chrome. Camera access requires `localhost` or HT
 
 Language, theme, sensitivity, sound and the calibration baseline all persist across reloads.
 
+## Docker / Feiniu OS + USB camera
+
+The repository includes a `Dockerfile`, `docker-compose.yml` and a go2rtc config that expose a **USB camera plugged into the NAS** to browsers on other devices over WebRTC:
+
+```bash
+docker compose up -d --build
+# open http://<nas-ip>:8556
+```
+
+### fnOS `.fpk` package
+
+Push a tag to build a multi-arch Docker image and a Feiniu fnOS app package in GitHub Actions:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The workflow pushes `ghcr.io/<owner>/upright:<version>` and attaches `upright-<version>.fpk` to the GitHub Release. Make the GHCR package public, then install the FPK from the fnOS App Center. The install wizard asks for the USB camera device node and GID.
+
+In this mode the camera stream stays on your LAN and pose detection still runs in the browser.
+
+Device checks, permissions, format tuning, ports and troubleshooting are documented in [DOCKER.md](DOCKER.md) (Chinese).
+
 ## How it works
 
 ```

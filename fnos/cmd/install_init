@@ -1,0 +1,4 @@
+#!/bin/bash
+# Called before installation. Keep the package installable even if the USB
+# camera is not plugged in yet; the app center will report the container error.
+exit 0

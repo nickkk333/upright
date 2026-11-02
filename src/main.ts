@@ -1,7 +1,7 @@
 import './style.css';
 import { Alerter } from './alerts';
 import { Calibrator, loadBaseline, saveBaseline } from './calibration';
-import { openCamera, requestWakeLock } from './camera';
+import { closeCamera, openCamera, requestWakeLock, usingRemoteCamera } from './camera';
 import { BLINK_MIN_FPS, CALIBRATION_MS, RULES, TICK_MS } from './config';
 import { applyStaticStrings, getLocale, setLocale, t } from './i18n';
 import { PostureJudge } from './judge';
@@ -109,6 +109,27 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/**
+ * getUserMedia resolves with metadata already loaded, but a WebRTC track can arrive a
+ * moment later. Wait for a real frame size so the overlay canvas is never sized 0x0.
+ */
+function waitForVideoSize(video: HTMLVideoElement): Promise<void> {
+  if (video.videoWidth > 0 && video.videoHeight > 0) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    let timeout = 0;
+    const done = (): void => {
+      window.clearTimeout(timeout);
+      video.removeEventListener('loadedmetadata', done);
+      video.removeEventListener('resize', done);
+      if (video.videoWidth > 0 && video.videoHeight > 0) resolve();
+      else reject(new Error('The camera did not provide a video frame.'));
+    };
+    timeout = window.setTimeout(done, 10000);
+    video.addEventListener('loadedmetadata', done);
+    video.addEventListener('resize', done);
+  });
+}
+
 /** First run: open the camera, load the models, start the loop. Later runs only reopen the camera. */
 async function start(): Promise<void> {
   els.start.disabled = true;
@@ -119,8 +140,10 @@ async function start(): Promise<void> {
 
     setVerdict(els, 'busy', t('openingCamera'));
     stream = await openCamera();
+    if (usingRemoteCamera()) appendLog(els.log, t('remoteCameraLog'));
     els.video.srcObject = stream;
     await els.video.play();
+    await waitForVideoSize(els.video);
     els.stageHint.hidden = true;
     overlay.resize(els.video.videoWidth, els.video.videoHeight);
 
@@ -140,6 +163,10 @@ async function start(): Promise<void> {
     els.pip.disabled = !isPipSupported();
     setVerdict(els, judge ? 'ok' : 'busy', judge ? t('runningPrevious') : t('runningCalibrate'));
   } catch (error) {
+    closeCamera(stream);
+    stream = null;
+    els.video.srcObject = null;
+    els.stageHint.hidden = false;
     setVerdict(els, 'bad', t('startFailed', { error: errorMessage(error) }));
   } finally {
     els.start.disabled = false;
@@ -152,7 +179,7 @@ function pause(): void {
   if (timer !== null) window.clearInterval(timer);
   timer = null;
   calibrator = null;
-  stream?.getTracks().forEach((track) => track.stop());
+  closeCamera(stream);
   stream = null;
   els.video.srcObject = null;
   els.stageHint.hidden = false;

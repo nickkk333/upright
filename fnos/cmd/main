@@ -1,0 +1,25 @@
+#!/bin/bash
+# fnOS lifecycle status script.
+#
+# The fnOS app center starts/stops the Docker project declared in
+# config/resource, so start/stop are no-ops here. Status must only report
+# running when both containers are up.
+
+is_running() {
+  docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null | grep -q '^true$'
+}
+
+case "$1" in
+  start | stop)
+    exit 0
+    ;;
+  status)
+    is_running upright || exit 3
+    is_running upright-go2rtc || exit 3
+    exit 0
+    ;;
+  *)
+    echo "Unknown command: $1" >"${TRIM_TEMP_LOGFILE:-/dev/null}"
+    exit 1
+    ;;
+esac

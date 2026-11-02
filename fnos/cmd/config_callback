@@ -1,0 +1,13 @@
+#!/bin/bash
+# Called after a settings change. Recreate the Docker project so the new
+# wizard_camera_device / wizard_camera_gid values reach the containers.
+compose_file="${TRIM_APPDEST}/docker/docker-compose.yaml"
+
+if [ -f "$compose_file" ]; then
+  docker compose -f "$compose_file" -p upright up -d >>"${TRIM_TEMP_LOGFILE:-/dev/null}" 2>&1 || {
+    echo "Failed to recreate the Upright Docker project." >>"${TRIM_TEMP_LOGFILE:-/dev/null}"
+    exit 1
+  }
+fi
+
+exit 0

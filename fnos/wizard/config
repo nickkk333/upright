@@ -1,0 +1,43 @@
+[
+  {
+    "stepTitle": "USB 摄像头",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "修改后保存，应用会重新创建容器。如果摄像头没有画面，请先在 SSH 中运行 ls -l /dev/video* 和 v4l2-ctl --list-devices 确认采集节点。"
+      },
+      {
+        "type": "text",
+        "field": "wizard_camera_device",
+        "label": "摄像头设备节点",
+        "initValue": "/dev/video0",
+        "rules": [
+          {
+            "required": true,
+            "message": "请填写 /dev/videoN 形式的设备节点"
+          },
+          {
+            "pattern": "^/dev/video[0-9]+$",
+            "message": "请填写 /dev/videoN 形式的设备节点"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "field": "wizard_camera_gid",
+        "label": "video 用户组 GID",
+        "initValue": "44",
+        "rules": [
+          {
+            "required": true,
+            "message": "请填写设备所属组的 GID"
+          },
+          {
+            "pattern": "^[0-9]+$",
+            "message": "GID 必须是数字"
+          }
+        ]
+      }
+    ]
+  }
+]

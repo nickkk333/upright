@@ -1,0 +1,109 @@
+name: Release Docker image and fnOS FPK
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Package and image version, e.g. 0.1.0"
+        required: true
+        default: "0.1.0"
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  vars:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.vars.outputs.version }}
+      image: ${{ steps.vars.outputs.image }}
+    steps:
+      - name: Compute version and image name
+        id: vars
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="${INPUT_VERSION#v}"
+          fi
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid version: $version" >&2
+            exit 1
+          fi
+          owner="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/$owner/upright" >> "$GITHUB_OUTPUT"
+
+  docker:
+    needs: vars
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push multi-arch image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ needs.vars.outputs.image }}:${{ needs.vars.outputs.version }}
+            ${{ needs.vars.outputs.image }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  fpk:
+    needs: [vars, docker]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install fnpack
+        run: |
+          curl -fsSL --retry 3 -o /tmp/fnpack https://static2.fnnas.com/fnpack/fnpack-1.2.3-linux-amd64
+          sudo install -m 0755 /tmp/fnpack /usr/local/bin/fnpack
+          fnpack --help
+
+      - name: Build FPK
+        id: fpk
+        env:
+          FPK_VERSION: ${{ needs.vars.outputs.version }}
+          UPRIGHT_IMAGE: ${{ needs.vars.outputs.image }}:${{ needs.vars.outputs.version }}
+        run: node scripts/build-fpk.mjs
+
+      - name: Upload FPK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: upright-fpk-${{ needs.vars.outputs.version }}
+          path: ${{ steps.fpk.outputs.fpk_file }}
+          if-no-files-found: error
+
+      - name: Attach FPK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Upright ${{ needs.vars.outputs.version }}
+          files: ${{ steps.fpk.outputs.fpk_file }}
+          generate_release_notes: true

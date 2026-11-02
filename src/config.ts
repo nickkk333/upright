@@ -1,5 +1,24 @@
 import type { Issue, IssueRule, Sensitivity } from './types';
 
+/**
+ * Runtime configuration written to /config.js by the Docker entrypoint. When
+ * `cameraStreamUrl` is set, the page plays that WebRTC stream instead of asking the
+ * browser for its own camera. `?camera=local` forces the local camera (useful when
+ * the NAS itself has a browser and a webcam).
+ */
+declare global {
+  interface Window {
+    __UPRIGHT_CONFIG__?: {
+      cameraStreamUrl?: string;
+    };
+  }
+}
+
+const runtimeConfig = typeof window === 'undefined' ? undefined : window.__UPRIGHT_CONFIG__;
+const forceLocalCamera =
+  typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('camera') === 'local';
+export const CAMERA_STREAM_URL = forceLocalCamera ? '' : (runtimeConfig?.cameraStreamUrl ?? '').trim();
+
 /** Served from public/wasm, copied from node_modules by scripts/copy-wasm.mjs. */
 export const WASM_PATH = '/wasm';
 

@@ -1,0 +1,17 @@
+appname=upright
+version=0.1.0
+display_name=Upright 坐姿提醒
+desc=使用飞牛 NAS 的 USB 摄像头进行本地坐姿检测。数据不出局域网，提醒你坐直、别低头、别久坐。
+source=thirdparty
+platform=all
+maintainer=Upright contributors
+maintainer_url=https://github.com/nickkk333/upright
+distributor=Upright contributors
+distributor_url=https://github.com/nickkk333/upright
+desktop_uidir=ui
+desktop_applaunchname=upright.main
+service_port=8556
+checkport=true
+ctl_stop=true
+disable_authorization_path=true
+changelog=首个飞牛 fnOS 应用包：USB 摄像头 WebRTC 推流、坐姿检测、8556 网页端口。

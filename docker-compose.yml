@@ -1,0 +1,33 @@
+name: upright
+
+services:
+  # Static site + nginx. Host networking lets nginx reach go2rtc on 127.0.0.1
+  # and makes WebRTC candidates use the NAS LAN address.
+  upright:
+    build: .
+    image: upright:local
+    container_name: upright
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      TZ: Asia/Shanghai
+      # Set to "" to use the camera of the browser that opens the page.
+      CAMERA_STREAM_URL: "/go2rtc/api/webrtc?src=usb"
+
+  # Passes the NAS USB camera through as a WebRTC stream.
+  go2rtc:
+    image: alexxit/go2rtc:1.9.15
+    container_name: upright-go2rtc
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      TZ: Asia/Shanghai
+    devices:
+      # Check `ls -l /dev/video*` on the NAS and put the capture node here.
+      - ${CAMERA_DEVICE:-/dev/video0}:/dev/video0
+    group_add:
+      # Usually 44 (video) on Debian-based systems. Only matters if go2rtc
+      # does not run as root. Check with: stat -c '%g' /dev/video0
+      - "${CAMERA_GID:-44}"
+    volumes:
+      - ./go2rtc.yaml:/config/go2rtc.yaml:ro

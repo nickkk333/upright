@@ -1,0 +1,26 @@
+# go2rtc configuration for the NAS USB camera.
+#
+# The API and RTSP ports stay on localhost: nginx (also on the host network)
+# proxies only the WebRTC signaling endpoint to the browser. WebRTC media uses
+# 8555/tcp+udp and must be reachable from the LAN.
+api:
+  listen: "127.0.0.1:1984"
+
+rtsp:
+  listen: "127.0.0.1:8554"
+
+webrtc:
+  listen: ":8555"
+
+streams:
+  # The compose file maps the chosen host device to /dev/video0 in the
+  # container, so the pipeline below always uses /dev/video0.
+  #
+  # Most USB webcams expose MJPEG, which keeps USB bandwidth low. WebRTC needs
+  # H264, so #video=h264 transcodes one 640x480/15fps stream (cheap on a NAS).
+  # Adjust input_format / video_size / framerate to values reported by:
+  #   v4l2-ctl --list-formats-ext -d /dev/video0
+  usb: ffmpeg:device?video=/dev/video0&input_format=mjpeg&video_size=640x480&framerate=15#video=h264
+
+  # If the camera already outputs H264, use this instead to avoid transcoding:
+  # usb: v4l2:device?video=/dev/video0&input_format=h264&video_size=640x480&framerate=30

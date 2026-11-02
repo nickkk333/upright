@@ -21,6 +21,30 @@ pnpm dev
 
 语言、主题、灵敏度、声音开关和校准基线在刷新后都会保留。
 
+## Docker / 飞牛 OS + USB 摄像头
+
+仓库自带 `Dockerfile`、`docker-compose.yml` 和 go2rtc 配置，可以把**飞牛 NAS 宿主机的 USB 摄像头**通过 WebRTC 提供给其他设备上的浏览器：
+
+```bash
+docker compose up -d --build
+# 打开 http://<飞牛IP>:8556
+```
+
+### 飞牛 `.fpk` 应用包
+
+推送 `v*` 标签后，GitHub Actions 会构建多架构镜像并生成飞牛应用包：
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+工作流会把镜像推送到 `ghcr.io/<owner>/upright:<版本>`，并把 `upright-<版本>.fpk` 附加到 GitHub Release。将 GHCR 包设为公开后，在飞牛应用中心手动安装 FPK。安装向导会询问 USB 摄像头设备节点和 GID。
+
+此模式下摄像头画面只在局域网内传输，姿态检测仍在浏览器中完成。
+
+摄像头节点的检查、权限、分辨率调整、端口和故障排查见 [DOCKER.md](DOCKER.md)。
+
 ## 工作原理
 
 ```

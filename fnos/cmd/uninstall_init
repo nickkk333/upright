@@ -1,0 +1,3 @@
+#!/bin/bash
+# Called before an uninstall. No host data is owned by this app.
+exit 0

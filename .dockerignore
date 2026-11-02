@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-fpk
+build
+public/wasm
+fnos
+.github
+.git
+.gitignore
+*.log
+*.fpk

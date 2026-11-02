@@ -8,6 +8,7 @@
     "copy-wasm": "node scripts/copy-wasm.mjs",
     "dev": "pnpm run copy-wasm && vite",
     "build": "pnpm run copy-wasm && tsc --noEmit && vite build",
+    "build:fpk": "node scripts/build-fpk.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },

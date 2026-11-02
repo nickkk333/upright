@@ -1,0 +1,10 @@
+#!/bin/bash
+# Called after installation. Write diagnostics to the user-visible log without
+# failing the install when no camera is present.
+{
+  echo "Upright installed."
+  echo "Camera device: ${wizard_camera_device:-/dev/video0}"
+  echo "Camera GID: ${wizard_camera_gid:-44}"
+  ls -l /dev/video* 2>/dev/null
+} >>"${TRIM_TEMP_LOGFILE:-/dev/null}" 2>&1
+exit 0

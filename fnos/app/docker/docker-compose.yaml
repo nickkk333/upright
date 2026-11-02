@@ -1,0 +1,33 @@
+# Rendered by scripts/build-fpk.mjs. The image line is replaced with the image
+# built by GitHub Actions (or a local upright:local image).
+services:
+  # nginx + the static site. Host networking lets nginx reach go2rtc on
+  # 127.0.0.1:1984 and makes WebRTC advertise the NAS LAN address.
+  upright:
+    image: __UPRIGHT_IMAGE__
+    container_name: upright
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      TZ: Asia/Shanghai
+      # Empty string would fall back to the camera of the browser opening the
+      # page. /go2rtc/api/webrtc is the only go2rtc endpoint nginx proxies.
+      CAMERA_STREAM_URL: "/go2rtc/api/webrtc?src=usb"
+
+  # Reads the NAS USB camera and publishes it as an H264 WebRTC stream.
+  go2rtc:
+    image: alexxit/go2rtc:1.9.15
+    container_name: upright-go2rtc
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      TZ: Asia/Shanghai
+    devices:
+      # The host device selected in the install wizard is always exposed to
+      # go2rtc as /dev/video0, so go2rtc.yaml never needs editing.
+      - "${wizard_camera_device:-/dev/video0}:/dev/video0"
+    group_add:
+      # Usually 44 (video). Check on the NAS with: stat -c '%g' /dev/video0
+      - "${wizard_camera_gid:-44}"
+    volumes:
+      - "${TRIM_APPDEST}/docker/go2rtc.yaml:/config/go2rtc.yaml:ro"

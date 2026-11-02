@@ -1,0 +1,4 @@
+#!/bin/bash
+# Called after an uninstall. The Docker project and its containers are removed
+# by the fnOS app center; there is no application data volume to clean up.
+exit 0

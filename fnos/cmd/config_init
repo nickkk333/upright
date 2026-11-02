@@ -1,0 +1,3 @@
+#!/bin/bash
+# Called before a settings change.
+exit 0

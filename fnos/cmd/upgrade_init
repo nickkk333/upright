@@ -1,0 +1,3 @@
+#!/bin/bash
+# Called before an upgrade. No persistent data needs migration.
+exit 0
