@@ -21,6 +21,19 @@ pnpm dev
 
 语言、主题、灵敏度、声音开关和校准基线在刷新后都会保留。
 
+## Windows 桌面版
+
+同一份页面也可以打包成 Windows 桌面应用（Electron）。安装版会在 `127.0.0.1` 上启动一个只监听本机的静态服务，因此摄像头、系统通知和置顶小窗的表现与网页版一致，不需要另外打开浏览器。
+
+```bash
+pnpm install
+pnpm build:desktop     # 输出 release/Upright-Setup-<版本>.exe
+```
+
+安装包是标准的 NSIS 向导，可以选安装目录，并创建开始菜单和桌面快捷方式。安装包暂未做代码签名，首次运行时 Windows SmartScreen 可能提示；点「更多信息 → 仍要运行」即可。开发时用 `pnpm dev:desktop`，Vite 的热更新会直接反映在桌面窗口里。
+
+推送 `v*` 标签时，GitHub Actions 也会把 `Upright-Setup-<版本>.exe` 附加到 Release。
+
 ## Docker / 飞牛 OS + USB 摄像头
 
 仓库自带 `Dockerfile`、`docker-compose.yml` 和 go2rtc 配置，可以把**飞牛 NAS 宿主机的 USB 摄像头**通过 WebRTC 提供给其他设备上的浏览器：

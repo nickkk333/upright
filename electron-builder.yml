@@ -1,0 +1,32 @@
+appId: ai.linkly.upright
+productName: Upright
+copyright: Copyright © 2026 Linkly AI
+directories:
+  output: release
+  buildResources: desktop
+# The renderer is a fully bundled Vite build: no runtime node_modules are needed.
+files:
+  - dist/**/*
+  - desktop/main.cjs
+  - desktop/icon.png
+  - package.json
+  - "!node_modules/**/*"
+asar: true
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: desktop/icon.png
+  artifactName: ${productName}-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Upright
+  uninstallDisplayName: Upright
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false

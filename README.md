@@ -21,6 +21,19 @@ Open the address Vite prints in Chrome. Camera access requires `localhost` or HT
 
 Language, theme, sensitivity, sound and the calibration baseline all persist across reloads.
 
+## Windows desktop app
+
+The same page also ships as a Windows desktop app (Electron). The packaged build serves the bundled site from a loopback address, so the camera, notifications and the floating window behave like the web version without a separate browser.
+
+```bash
+pnpm install
+pnpm build:desktop     # → release/Upright-Setup-<version>.exe
+```
+
+The result is a standard NSIS setup wizard: pick the install directory, and it creates Start-menu and desktop shortcuts. The installer is not code-signed yet, so Windows SmartScreen may ask for confirmation the first time; choose **More info → Run anyway**. For development, `pnpm dev:desktop` runs Vite together with the Electron shell, with hot reload.
+
+Pushing a `v*` tag also attaches `Upright-Setup-<version>.exe` to the GitHub Release.
+
 ## Docker / Feiniu OS + USB camera
 
 The repository includes a `Dockerfile`, `docker-compose.yml` and a go2rtc config that expose a **USB camera plugged into the NAS** to browsers on other devices over WebRTC:

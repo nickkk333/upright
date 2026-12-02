@@ -1,0 +1,6 @@
+# Electron downloads its runtime in an install script, so allow that build.
+# electron-builder also pulls in electron-winstaller (Squirrel), which is unused
+# because the release target is NSIS; its native build step is denied.
+allowBuilds:
+  electron: true
+  electron-winstaller: false

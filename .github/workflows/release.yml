@@ -1,4 +1,4 @@
-name: Release Docker image and fnOS FPK
+name: Release Docker image, fnOS FPK and Windows installer
 
 on:
   push:
@@ -107,3 +107,48 @@ jobs:
           name: Upright ${{ needs.vars.outputs.version }}
           files: ${{ steps.fpk.outputs.fpk_file }}
           generate_release_notes: true
+
+  windows:
+    needs: vars
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.21.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Sync package version with the release tag
+        shell: bash
+        run: npm version "${{ needs.vars.outputs.version }}" --no-git-tag-version --allow-same-version
+
+      - name: Build installer
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: pnpm build:desktop
+
+      - name: Locate installer
+        id: installer
+        shell: bash
+        run: echo "path=release/Upright-Setup-${{ needs.vars.outputs.version }}.exe" >> "$GITHUB_OUTPUT"
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: upright-setup-${{ needs.vars.outputs.version }}
+          path: ${{ steps.installer.outputs.path }}
+          if-no-files-found: error
+
+      - name: Attach installer to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.installer.outputs.path }}
