@@ -35,7 +35,12 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - uses: android-actions/setup-android@v3
+      # GitHub's ubuntu image already ships the Android SDK; only the licenses need
+      # accepting so Gradle can fetch the platform/build-tools version it needs.
+      - name: Accept Android SDK licenses
+        run: |
+          sdkmanager --version
+          yes | sdkmanager --licenses > /dev/null || true
 
       - uses: gradle/actions/setup-gradle@v4
 
