@@ -15,14 +15,20 @@
     "build": "pnpm run copy-wasm && tsc --noEmit && vite build",
     "build:desktop": "pnpm run build && electron-builder --win nsis",
     "build:desktop:dir": "pnpm run build && electron-builder --win dir",
+    "android:icons": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-android-icons.ps1",
+    "android:sync": "pnpm run build && cap sync android",
+    "build:android": "pnpm run android:sync && node scripts/build-android.mjs",
     "build:fpk": "node scripts/build-fpk.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
     "@mediapipe/tasks-vision": "^1.0.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",
     "typescript": "^7.0.2",

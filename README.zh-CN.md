@@ -34,6 +34,19 @@ pnpm build:desktop     # 输出 release/Upright-Setup-<版本>.exe
 
 推送 `v*` 标签时，GitHub Actions 也会把 `Upright-Setup-<版本>.exe` 附加到 Release。
 
+## 安卓 App
+
+同一份页面通过 Capacitor 装进 Android WebView。页面由 `https://localhost` 提供，摄像头在 WebView 里同样满足安全上下文要求。
+
+```bash
+pnpm install
+pnpm build:android    # 输出 release/Upright-<版本>-debug.apk
+```
+
+`pnpm build:android` 需要 JDK 21 和 Android SDK（CI 工作流会自动装好）。APK 使用 debug 签名，可以直接侧载安装；手动运行 `Android APK` 工作流也会构建，推送 `v*` 标签时会附加到 GitHub Release。更换 `desktop/icon.png` 后执行 `pnpm android:icons` 重新生成桌面图标和启动图。
+
+限制：安卓在切到后台时会暂停 WebView，因此打开其他应用时检测会停止；WebView 不支持网页通知和 Document Picture-in-Picture，页面内的红屏、提示音和状态面板仍然可用。当前 APK 为 debug 签名，若要把更新长期分发给其他人，需要配置固定的 release keystore。
+
 ## Docker / 飞牛 OS + USB 摄像头
 
 仓库自带 `Dockerfile`、`docker-compose.yml` 和 go2rtc 配置，可以把**飞牛 NAS 宿主机的 USB 摄像头**通过 WebRTC 提供给其他设备上的浏览器：

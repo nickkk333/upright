@@ -34,6 +34,19 @@ The result is a standard NSIS setup wizard: pick the install directory, and it c
 
 Pushing a `v*` tag also attaches `Upright-Setup-<version>.exe` to the GitHub Release.
 
+## Android app
+
+The same page can be installed on Android through Capacitor. The app is served from `https://localhost`, so the camera keeps its secure-context guarantees inside the WebView.
+
+```bash
+pnpm install
+pnpm build:android    # → release/Upright-<version>-debug.apk
+```
+
+`pnpm build:android` needs JDK 21 and an Android SDK (the CI workflow installs both). The APK is debug-signed, so it can be sideloaded directly. The `Android APK` workflow also builds it on every manual run and attaches it to the GitHub Release for `v*` tags. After changing `desktop/icon.png`, run `pnpm android:icons` to regenerate the launcher icons and splash screens.
+
+Limitations: Android pauses the WebView when the app leaves the foreground, so posture detection stops while another app is open. Web notifications and Document Picture-in-Picture are not available in the WebView; the in-app red wash, beep and status panel still work. The APK is debug-signed — configure a stable release keystore before distributing updates to other people.
+
 ## Docker / Feiniu OS + USB camera
 
 The repository includes a `Dockerfile`, `docker-compose.yml` and a go2rtc config that expose a **USB camera plugged into the NAS** to browsers on other devices over WebRTC:

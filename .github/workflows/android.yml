@@ -1,0 +1,90 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version name, defaults to package.json (e.g. 0.2.0)"
+        required: false
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The commit count is used as versionCode, so the full history is needed.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.21.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Keep the debug signing key stable between runs so APK updates install over
+      # the previous build instead of requiring an uninstall.
+      - name: Cache debug keystore
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+
+      - name: Install dependencies
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+        run: pnpm install --frozen-lockfile
+
+      - name: Resolve version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          elif [[ -n "${{ github.event.inputs.version }}" ]]; then
+            version="${{ github.event.inputs.version }}"
+          else
+            version="$(node -p "require('./package.json').version")"
+          fi
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid version: $version" >&2
+            exit 1
+          fi
+          version_code="$(git rev-list --count HEAD)"
+          npm version "$version" --no-git-tag-version --allow-same-version
+          sed -i -E "s/versionCode [0-9]+/versionCode ${version_code}/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"${version}\"/" android/app/build.gradle
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Build debug APK
+        run: pnpm build:android
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: upright-android-${{ env.VERSION }}
+          path: release/Upright-${{ env.VERSION }}-debug.apk
+          if-no-files-found: error
+
+      - name: Attach APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/Upright-${{ env.VERSION }}-debug.apk
